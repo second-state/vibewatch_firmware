@@ -13,6 +13,46 @@ use u8g2_fonts::U8g2TextStyle;
 
 pub type Color = Rgb565;
 
+/// The UI Chinese font, selected by cargo feature: `font_sarasa` (default),
+/// `font_ark`, or `font_maple` - exactly one, wired through the [`CHINESE_FONT`]
+/// alias below. All three live in assets/ as u8g2-format 18 px fonts.
+#[cfg(feature = "font_sarasa")]
+pub struct Sarasa18;
+#[cfg(feature = "font_sarasa")]
+impl u8g2_fonts::Font for Sarasa18 {
+    const DATA: &'static [u8] = include_bytes!("../assets/sarasa_18.u8g2font");
+}
+
+#[cfg(feature = "font_ark")]
+pub struct ArkPixel18;
+#[cfg(feature = "font_ark")]
+impl u8g2_fonts::Font for ArkPixel18 {
+    const DATA: &'static [u8] = include_bytes!("../assets/ark_pixel_18_gb2312.u8g2font");
+}
+
+#[cfg(feature = "font_maple")]
+pub struct MapleMonoCN18;
+#[cfg(feature = "font_maple")]
+impl u8g2_fonts::Font for MapleMonoCN18 {
+    const DATA: &'static [u8] = include_bytes!("../assets/maple_mono_cn_18.u8g2font");
+}
+
+#[cfg(all(feature = "font_sarasa", feature = "font_ark"))]
+compile_error!("pick exactly one font_ feature: font_sarasa / font_ark / font_maple");
+#[cfg(all(feature = "font_sarasa", feature = "font_maple"))]
+compile_error!("pick exactly one font_ feature: font_sarasa / font_ark / font_maple");
+#[cfg(all(feature = "font_ark", feature = "font_maple"))]
+compile_error!("pick exactly one font_ feature: font_sarasa / font_ark / font_maple");
+
+/// Value of the active Chinese font (a unit struct) for the generic style
+/// constructors; the concrete type follows the font feature.
+#[cfg(feature = "font_sarasa")]
+pub const CHINESE_FONT: Sarasa18 = Sarasa18;
+#[cfg(feature = "font_ark")]
+pub const CHINESE_FONT: ArkPixel18 = ArkPixel18;
+#[cfg(feature = "font_maple")]
+pub const CHINESE_FONT: MapleMonoCN18 = MapleMonoCN18;
+
 pub struct Palette;
 
 impl Palette {
@@ -797,11 +837,11 @@ where
         )
         .into_styled(PrimitiveStyle::with_fill(dot))
         .draw(target)?;
-        // unifont glyphs are 16 px tall vs helvB12's ~13, so center with +4.
+        // CHINESE_FONT glyphs are 18 px tall vs helvB12's ~13, so center with +3.
         draw_label_cjk(
             target,
             row.label,
-            rect.top_left + Point::new(s.sw(34) as i32, row_h as i32 / 2 + 4),
+            rect.top_left + Point::new(s.sw(34) as i32, row_h as i32 / 2 + 3),
             Palette::TEXT,
             Alignment::Left,
         )?;
@@ -1004,11 +1044,7 @@ where
     TextBox::with_textbox_style(
         data.text,
         text_rect,
-        crate::ui::shifted_text_style(
-            u8g2_fonts::fonts::u8g2_font_unifont_t_gb2312,
-            Palette::TEXT,
-            3,
-        ),
+        crate::ui::shifted_text_style(CHINESE_FONT, Palette::TEXT, 3),
         text_style,
     )
     .draw(target)?;
@@ -1141,11 +1177,7 @@ where
             y += line_height + 6;
             continue;
         }
-        let measure_style = crate::ui::shifted_text_style(
-            u8g2_fonts::fonts::u8g2_font_unifont_t_gb2312,
-            Palette::TEXT,
-            3,
-        );
+        let measure_style = crate::ui::shifted_text_style(CHINESE_FONT, Palette::TEXT, 3);
         let widths: Vec<i32> = line
             .iter()
             .map(|span| {
@@ -1184,11 +1216,7 @@ where
             } else {
                 Palette::TEXT
             };
-            let style = crate::ui::shifted_text_style(
-                u8g2_fonts::fonts::u8g2_font_unifont_t_gb2312,
-                color,
-                3,
-            );
+            let style = crate::ui::shifted_text_style(CHINESE_FONT, color, 3);
             embedded_graphics::text::renderer::TextRenderer::draw_string(
                 &style,
                 span.text,
@@ -1455,7 +1483,7 @@ where
         .map(|_| ())
 }
 
-/// Like [`draw_label`] but with full CJK coverage (unifont_t_gb2312), for
+/// Like [`draw_label`] but with full CJK coverage (CHINESE_FONT), for
 /// user-provided text that may contain Chinese (e.g. session names).
 fn draw_label_cjk<D>(
     target: &mut D,
@@ -1473,7 +1501,7 @@ where
 }
 
 fn text_style(color: Color) -> U8g2TextStyle<Color> {
-    U8g2TextStyle::new(u8g2_fonts::fonts::u8g2_font_wqy12_t_gb2312a, color)
+    U8g2TextStyle::new(CHINESE_FONT, color)
 }
 
 fn meta_style(color: Color) -> U8g2TextStyle<Color> {
@@ -1485,7 +1513,7 @@ fn label_style(color: Color) -> U8g2TextStyle<Color> {
 }
 
 fn terminal_style(color: Color) -> U8g2TextStyle<Color> {
-    U8g2TextStyle::new(u8g2_fonts::fonts::u8g2_font_unifont_t_gb2312, color)
+    U8g2TextStyle::new(CHINESE_FONT, color)
 }
 
 fn time_style(color: Color) -> U8g2TextStyle<Color> {

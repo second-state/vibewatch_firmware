@@ -18,7 +18,11 @@ debug = true    # Symbols are nice and they don't increase the size on Flash
 opt-level = "z"
 
 [features]
-default = []
+# UI 中文字体(assets/*.u8g2font):默认 font_sarasa,可切 font_ark / font_maple。
+default = ["font_sarasa"]
+font_sarasa = []
+font_ark = []
+font_maple = []
 
 experimental = ["esp-idf-svc/experimental"]
 

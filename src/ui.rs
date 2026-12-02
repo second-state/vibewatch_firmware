@@ -354,19 +354,18 @@ pub async fn ui_background(gif_data: &[u8]) -> anyhow::Result<()> {
 
 fn new_terminal_renderer() -> TerminalRenderer {
     use embedded_graphics_terminal::TerminalRenderer;
-    use u8g2_fonts::fonts::{
-        u8g2_font_unifont_t_78_79, u8g2_font_unifont_t_gb2312, u8g2_font_unifont_t_symbols,
-    };
 
+    // No fallback fonts here: embedded-graphics-terminal asserts fallback
+    // line height == primary (26 px for MapleMonoCN18; no builtin font matches),
+    // and the glyph ranges the old fallbacks covered are handled by the
+    // substitutions below plus Sarasa's own Iosevka-derived symbol set.
     TerminalRenderer::new(
         Size::new(DISPLAY_WIDTH as u32, DISPLAY_HEIGHT as u32),
-        u8g2_font_unifont_t_gb2312,
+        crate::watch_ui::CHINESE_FONT,
         TEXT_LIGHT,
         ColorFormat::BLACK,
     )
     .with_theme(TerminalTheme::current().theme())
-    .with_fallback_font(u8g2_font_unifont_t_symbols)
-    .with_fallback_font(u8g2_font_unifont_t_78_79)
     .with_substitution('›', '>')
     .with_substitution('•', '*')
     .with_substitution('✻', '*')
@@ -401,7 +400,7 @@ const MENU_START_Y: u16 = 30;
 const MENU_COLUMNS: usize = 2;
 const MENU_ROWS: u16 = 4;
 const MENU_COLUMN_GAP: i32 = 4;
-const MENU_FONT_H: u16 = 17;
+const MENU_FONT_H: u16 = 19;
 const MENU_FOOTER_H: i32 = 24;
 const MENU_ITEM_H: u16 = (DISPLAY_HEIGHT as u16 - MENU_START_Y - MENU_FOOTER_H as u16) / MENU_ROWS;
 pub const MENU_TITLE_REFRESH_DELAY: std::time::Duration = std::time::Duration::from_secs(60);
@@ -1466,7 +1465,7 @@ impl UI {
             "Loading...",
             modal_rect.center() + Point::new(0, 6),
             shifted_text_style(
-                u8g2_fonts::fonts::u8g2_font_wqy16_t_gb2312,
+                crate::watch_ui::CHINESE_FONT,
                 ColorFormat::CSS_LIGHT_CYAN,
                 3,
             ),
@@ -1592,10 +1591,7 @@ impl UI {
         Text::with_alignment(
             title,
             Point::new((DISPLAY_WIDTH / 2) as i32, 18),
-            U8g2TextStyle::new(
-                u8g2_fonts::fonts::u8g2_font_wqy16_t_gb2312,
-                list_title_color(title),
-            ),
+            U8g2TextStyle::new(crate::watch_ui::CHINESE_FONT, list_title_color(title)),
             Alignment::Center,
         )
         .draw(display)?;
@@ -1603,10 +1599,7 @@ impl UI {
         Text::with_alignment(
             build_version_label(),
             Point::new((DISPLAY_WIDTH / 2) as i32, DISPLAY_HEIGHT as i32 - 6),
-            U8g2TextStyle::new(
-                u8g2_fonts::fonts::u8g2_font_wqy16_t_gb2312,
-                ColorFormat::CSS_GRAY,
-            ),
+            U8g2TextStyle::new(crate::watch_ui::CHINESE_FONT, ColorFormat::CSS_GRAY),
             Alignment::Center,
         )
         .draw(display)?;
@@ -1637,7 +1630,7 @@ impl UI {
                 Text::with_alignment(
                     &text,
                     Point::new(draw_rect.center().x, text_y),
-                    shifted_text_style(u8g2_fonts::fonts::u8g2_font_wqy16_t_gb2312, fg_color, 3),
+                    shifted_text_style(crate::watch_ui::CHINESE_FONT, fg_color, 3),
                     Alignment::Center,
                 )
                 .draw(display)?;
@@ -1682,10 +1675,7 @@ impl UI {
         Text::with_alignment(
             title,
             Point::new((DISPLAY_WIDTH / 2) as i32, 18),
-            U8g2TextStyle::new(
-                u8g2_fonts::fonts::u8g2_font_wqy16_t_gb2312,
-                list_title_color(title),
-            ),
+            U8g2TextStyle::new(crate::watch_ui::CHINESE_FONT, list_title_color(title)),
             Alignment::Center,
         )
         .draw(self.display.as_mut())?;
