@@ -118,6 +118,7 @@ pub enum SettingAction {
     Tailscale,
     Reboot,
     PowerOff,
+    HardwareTest,
 }
 
 #[derive(Debug, Default)]
@@ -702,6 +703,7 @@ impl AppState {
                     3 => SettingAction::Tailscale,
                     4 => SettingAction::Reboot,
                     5 => SettingAction::PowerOff,
+                    6 => SettingAction::HardwareTest,
                     _ => return AppEventResult::none(),
                 };
                 log::info!("new UI settings action selected: {action:?}");

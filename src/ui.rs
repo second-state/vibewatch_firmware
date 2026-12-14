@@ -625,6 +625,7 @@ pub enum SettingMenuSelection {
     Tailscale,
     Reboot,
     PowerOff,
+    HardwareTest,
     Back,
 }
 
@@ -827,6 +828,7 @@ pub async fn setting_menu(
                         3 => SettingMenuSelection::Tailscale,
                         4 => SettingMenuSelection::Reboot,
                         5 => SettingMenuSelection::PowerOff,
+                        6 => SettingMenuSelection::HardwareTest,
                         _ => {
                             hits = gui.display_settings_list().await?;
                             continue;
@@ -1794,6 +1796,15 @@ impl UI {
         }
     }
 
+    pub async fn show_hardware_test(
+        &mut self,
+        status: &str,
+        samples: &[i16],
+    ) -> anyhow::Result<()> {
+        crate::watch_ui::render_hardware_test(self.display.as_mut(), status, samples)?;
+        self.flush_notice().await
+    }
+
     pub async fn display_settings_list(
         &mut self,
     ) -> anyhow::Result<crate::watch_ui::SettingsListHitRegions> {
@@ -1804,6 +1815,7 @@ impl UI {
             "Tailscale",
             "Reboot",
             "Power Off",
+            "Hardware Test",
         ];
         let hit_regions = crate::watch_ui::render_settings_list(
             self.display.as_mut(),

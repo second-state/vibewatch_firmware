@@ -5,6 +5,7 @@ mod audio;
 mod background;
 mod ble_provision;
 mod boot;
+mod hardware_test;
 mod lcd;
 mod microlink;
 mod mqtt;
@@ -231,6 +232,10 @@ fn main() -> anyhow::Result<()> {
                                             std::thread::sleep(std::time::Duration::from_secs(60));
                                         }
                                     }
+                                    ui::SettingMenuSelection::HardwareTest => {
+                                        runtime
+                                            .block_on(hardware_test::run(&mut gui, &mut touch))?;
+                                    }
                                     ui::SettingMenuSelection::Back => break,
                                 }
                             }
@@ -336,6 +341,10 @@ fn main() -> anyhow::Result<()> {
                         loop {
                             std::thread::sleep(std::time::Duration::from_secs(60));
                         }
+                    }
+                    ui::SettingMenuSelection::HardwareTest => {
+                        runtime.block_on(hardware_test::run(&mut gui, &mut touch))?;
+                        reenter_remote_settings = true;
                     }
                     ui::SettingMenuSelection::Back => {}
                 }

@@ -31,6 +31,8 @@ Remote mode connects to your MQTT broker and lists every vibetty session it anno
 
 Options: **OTA Update**, **Sync Time**, **Enable BLE**, **Tailscale**, **Reboot**, **Power Off**. **OTA Update** enters OTA mode in-process: it connects WiFi, starts an HTTP server for browser upload, and offers a **download-latest** button (with a progress bar) to fetch the newest firmware from GitHub releases.
 
+**Hardware Test** (last under Setting): hold the screen to record up to 5 seconds, then release to see the waveform and hear the recording. Hold again to repeat, or tap Back / swipe right to leave. Audio stays in RAM; no network or ASR service is needed.
+
 ## Multiple WiFi (wifi_list)
 
 The device keeps a **list of WiFi credentials** rather than a single network. On boot it scans the surroundings and **connects to the first network in the list that is currently in range** — the list order is the priority order.

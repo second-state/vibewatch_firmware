@@ -363,6 +363,7 @@ pub async fn run(
                         }
                         app::SettingAction::Reboot => crate::ui::SettingMenuSelection::Reboot,
                         app::SettingAction::PowerOff => crate::ui::SettingMenuSelection::PowerOff,
+                        app::SettingAction::HardwareTest => crate::ui::SettingMenuSelection::HardwareTest,
                     });
                 }
                 if matches!(state.route, app::Route::Clock | app::Route::MainMenu | app::Route::SessionPicker) {

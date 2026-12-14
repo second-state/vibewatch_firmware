@@ -942,8 +942,8 @@ where
 
     let row_x = s.sx(20);
     let row_w = s.sw(224);
-    let row_h = s.sh(34).max(34);
-    let row_gap = s.sh(8) as i32;
+    let row_h = s.sh(30).max(34);
+    let row_gap = s.sh(5) as i32;
     let mut hits = SettingsListHitRegions::default();
     for (i, label) in data.rows.iter().enumerate() {
         let rect = Rectangle::new(
@@ -983,6 +983,75 @@ where
         )?;
     }
     Ok(hits)
+}
+
+pub fn hardware_test_back(point: crate::lcd::TouchPoint) -> bool {
+    contains_touch(top_left_scaled_hit_rect(64), point)
+}
+
+pub fn render_hardware_test<D>(
+    target: &mut D,
+    status: &str,
+    samples: &[i16],
+) -> Result<(), D::Error>
+where
+    D: DrawTarget<Color = Color>,
+{
+    let frame = target.bounding_box();
+    let scale = Scale::new(frame);
+    let center = frame.center();
+    target.clear(Palette::BG)?;
+    draw_icon_button(
+        target,
+        scale,
+        Point::new(scale.sx(33), scale.sy(33)),
+        Icon::Back,
+        Palette::MUTED,
+        Palette::SURFACE_2,
+    )?;
+    for (label, height, color) in [
+        ("Hardware Test", 37, Palette::TEXT),
+        (status, 85, Palette::AMBER),
+        ("Hold to record (5s max)", 262, Palette::TEXT),
+        ("Release to play", 286, Palette::MUTED),
+    ] {
+        draw_label(
+            target,
+            label,
+            Point::new(center.x, scale.sy(height)),
+            color,
+            Alignment::Center,
+        )?;
+    }
+    let left = scale.sx(20);
+    let width = scale.sw(224) as usize;
+    let height = scale.sh(64) as i32;
+    Line::new(
+        Point::new(left, center.y),
+        Point::new(left + width as i32 - 1, center.y),
+    )
+    .into_styled(PrimitiveStyle::with_stroke(Palette::DIM, 1))
+    .draw(target)?;
+    if !samples.is_empty() {
+        let amplitude = |sample: i16| (i32::from(sample) * height / 8192).clamp(-height, height);
+        for column in 0..width {
+            let start = column * samples.len() / width;
+            let end = ((column + 1) * samples.len() / width).max(start + 1);
+            let (low, high) = samples[start..end]
+                .iter()
+                .fold((0i16, 0i16), |(low, high), &value| {
+                    (low.min(value), high.max(value))
+                });
+            let pos = left + column as i32;
+            Line::new(
+                Point::new(pos, center.y - amplitude(high)),
+                Point::new(pos, center.y - amplitude(low)),
+            )
+            .into_styled(PrimitiveStyle::with_stroke(Palette::GREEN, 1))
+            .draw(target)?;
+        }
+    }
+    Ok(())
 }
 
 pub fn render_voice_input<D>(target: &mut D, data: &VoiceInputData<'_>) -> Result<(), D::Error>
