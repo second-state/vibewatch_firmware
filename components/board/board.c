@@ -26,6 +26,24 @@ static bool microphone_opened = false;
 #define BOARD_AUDIO_BITS_PER_SAMPLE (16)
 #define BOARD_AUDIO_CHANNELS (1)
 
+/*
+ * The ES7210 delivers the two on-board microphones as a stereo pair:
+ * slot 0 = MIC1, slot 1 = MIC2. Opening the mic as mono only returns slot 0
+ * (MIC1), so a board with a dead MIC1 records silence. Capture both slots and
+ * pick one here. 0 = MIC1, 1 = MIC2.
+ */
+#ifndef BOARD_MIC_CAPTURE_CHANNELS
+#define BOARD_MIC_CAPTURE_CHANNELS (2)
+#endif
+#ifndef BOARD_MIC_SELECTED_CHANNEL
+#define BOARD_MIC_SELECTED_CHANNEL (1)
+#endif
+#define BOARD_MIC_SCRATCH_FRAMES (256)
+
+static int16_t mic_scratch[BOARD_MIC_SCRATCH_FRAMES * BOARD_MIC_CAPTURE_CHANNELS];
+static uint32_t mic_log_frames = 0;
+static int mic_peak[BOARD_MIC_CAPTURE_CHANNELS];
+
 #define AXP2101_I2C_ADDR (0x34)
 #define AXP2101_STATUS1 (0x00)
 #define AXP2101_STATUS2 (0x01)
@@ -342,11 +360,14 @@ int board_audio_init(void)
     if (!microphone_opened) {
         esp_codec_dev_sample_info_t fs = {
             .bits_per_sample = BOARD_AUDIO_BITS_PER_SAMPLE,
-            .channel = BOARD_AUDIO_CHANNELS,
+            .channel = BOARD_MIC_CAPTURE_CHANNELS,
             .channel_mask = 0,
             .sample_rate = BOARD_AUDIO_SAMPLE_RATE,
             .mclk_multiple = 0,
         };
+        ESP_LOGI(TAG, "Mic capture: %d channels, using channel %d (MIC%d)",
+                 BOARD_MIC_CAPTURE_CHANNELS, BOARD_MIC_SELECTED_CHANNEL,
+                 BOARD_MIC_SELECTED_CHANNEL + 1);
         int err = esp_codec_dev_open(microphone_handle, &fs);
         if (err != ESP_CODEC_DEV_OK) {
             ESP_LOGE(TAG, "esp_codec_dev_open microphone failed: %d", err);
@@ -401,9 +422,50 @@ int board_audio_read_mic(void *data, int len)
         return err;
     }
 
-    err = esp_codec_dev_read(microphone_handle, data, len);
-    if (err != ESP_CODEC_DEV_OK) {
-        return err;
+    if (len % (int)sizeof(int16_t) != 0) {
+        return ESP_ERR_INVALID_SIZE;
+    }
+
+    /* Read interleaved multi-channel frames and keep only the selected mic. */
+    int16_t *out = (int16_t *)data;
+    int frames_total = len / (int)sizeof(int16_t);
+    int done = 0;
+    while (done < frames_total) {
+        int frames = frames_total - done;
+        if (frames > BOARD_MIC_SCRATCH_FRAMES) {
+            frames = BOARD_MIC_SCRATCH_FRAMES;
+        }
+        err = esp_codec_dev_read(
+            microphone_handle,
+            mic_scratch,
+            frames * BOARD_MIC_CAPTURE_CHANNELS * (int)sizeof(int16_t)
+        );
+        if (err != ESP_CODEC_DEV_OK) {
+            return err;
+        }
+        for (int i = 0; i < frames; i++) {
+            const int16_t *frame = &mic_scratch[i * BOARD_MIC_CAPTURE_CHANNELS];
+            out[done + i] = frame[BOARD_MIC_SELECTED_CHANNEL];
+            for (int ch = 0; ch < BOARD_MIC_CAPTURE_CHANNELS; ch++) {
+                int v = frame[ch] < 0 ? -(int)frame[ch] : frame[ch];
+                if (v > mic_peak[ch]) {
+                    mic_peak[ch] = v;
+                }
+            }
+        }
+        done += frames;
+    }
+
+    /* About once a second, log each channel's peak so a dead mic is obvious. */
+    mic_log_frames += (uint32_t)frames_total;
+    if (mic_log_frames >= BOARD_AUDIO_SAMPLE_RATE) {
+        ESP_LOGI(TAG, "Mic peaks: MIC1=%d MIC2=%d (using MIC%d)",
+                 mic_peak[0], BOARD_MIC_CAPTURE_CHANNELS > 1 ? mic_peak[1] : 0,
+                 BOARD_MIC_SELECTED_CHANNEL + 1);
+        mic_log_frames = 0;
+        for (int ch = 0; ch < BOARD_MIC_CAPTURE_CHANNELS; ch++) {
+            mic_peak[ch] = 0;
+        }
     }
 
     return len;
